@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,maximum-scale=1.0,user-scalable=0" />
+    <title>濟州橘子旅 2026 🍊</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --m-orange: #FF5F00;
+            --m-yellow: #FFD200;
+            --m-blue: #007AFF;
+            --m-green: #4CD964;
+            --bg: #FFF9E6;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: #000;
+            font-weight: 700;
+            margin: 0;
+            padding-bottom: 30px;
+            font-size: 14px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #main-content { opacity: 0; transition: opacity 0.3s ease-in; }
+        #main-content.loaded { opacity: 1; }
+
+        .tab-btn {
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 8px 0; background: white; border: 1.5px solid #E5E7EB; border-radius: 999px; gap: 1px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); color: #666;
+        }
+        .tab-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+        .tab-btn span { font-size: 0.65rem; font-weight: 900; }
+        .tab-btn.active { border: 2px solid #000; box-shadow: 3px 3px 0px #000; transform: translate(-1px, -1px); }
+        #tab-home.active { background: var(--m-orange); color: white; }
+        #tab-money.active { background: var(--m-yellow); color: black; }
+        #tab-list.active { background: var(--m-blue); color: white; }
+        #tab-schedule.active { background: var(--m-green); color: white; }
+
+        .m-card { border: 2.5px solid #000; border-radius: 28px; overflow: hidden; margin-bottom: 16px; box-shadow: 3px 3px 0px rgba(0,0,0,0.1); }
+        .card-header { padding: 12px 16px; font-weight: 900; color: white; font-size: 1.15rem; display: flex; align-items: center; gap: 8px; letter-spacing: -0.02em; }
+        .inner-white { background: white; border-radius: 20px; margin: 4px; padding: 12px; border: 2px solid #000; }
+
+        .edit-text { border: none; background: transparent; font-weight: 900; width: 100%; outline: none; display: block; }
+        .sub-label { font-size: 0.6rem; color: #aaa; text-transform: uppercase; font-weight: 800; line-height: 1; margin-bottom: 2px; }
+
+        .map-btn-sm {
+            border: 2px solid black; border-radius: 12px; padding: 4px 10px; font-size: 11px;
+            display: flex; align-items: center; justify-content: center; font-weight: 900; 
+            background: white; cursor: pointer; transition: transform 0.1s;
+        }
+
+        .scroll-area-fixed { max-height: 400px; overflow-y: auto; }
+        .list-scroll-area { max-height: 165px; overflow-y: auto; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        .spot-img-box { width: 85px; height: 85px; border-radius: 18px; border: 2px solid #000; overflow: hidden; position: relative; background: #f0f0f0; flex-shrink: 0; }
+        .spot-img-box img { width: 100%; height: 100%; object-fit: cover; }
+
+        .day-tab { 
+            padding: 8px 16px; border: 2px solid #000; border-radius: 16px; 
+            background: var(--m-yellow); color: white; 
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s; font-weight: 900; flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .day-tab.active { background: white; color: var(--m-yellow); border-color: var(--m-yellow); box-shadow: 2px 2px 0px var(--m-yellow); }
+        
+        #custom-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.9); color: white; padding: 12px 24px; border-radius: 20px; font-size: 12px; font-weight: 900; z-index: 10000; display: none; border: 2px solid #fff; }
+        
+        .del-btn-minimal {
+            width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+            color: #d1d5db; font-size: 18px; transition: all 0.2s;
+        }
+        .del-btn-minimal:active { color: #ef4444; transform: scale(1.2); }
+
+        .distance-divider-container { margin: -10px 0 10px 48px; padding-left: 10px; height: 45px; display: flex; align-items: center; position: relative; }
+        .distance-input { font-size: 10px; color: #666; background: #FEEFB3; border: 1.5px solid #000; border-radius: 10px; padding: 4px 12px; width: auto; min-width: 120px; max-width: 160px; font-weight: 900; outline: none; box-shadow: 2px 2px 0px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+
+    <div id="custom-toast">提示訊息</div>
+
+    <div id="main-content">
+        <nav class="sticky top-0 z-50 p-3 bg-[#FFF9E6]/90 backdrop-blur-md">
+            <div class="flex gap-2 max-w-md mx-auto">
+                <button onclick="switchTab('home')" id="tab-home" class="tab-btn active">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <span>首頁</span>
+                </button>
+                <button onclick="switchTab('money')" id="tab-money" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                    <span>帳務</span>
+                </button>
+                <button onclick="switchTab('list')" id="tab-list" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    <span>清單</span>
+                </button>
+                <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                    <span>行程</span>
+                </button>
+            </div>
+        </nav>
+
+        <main class="max-w-md mx-auto p-3">
+            <!-- Section: Home -->
+            <section id="sec-home">
+                <div class="m-card bg-white">
+                    <div class="relative">
+                        <img id="cover-img" class="w-full aspect-[16/9] object-cover" src="https://images.unsplash.com/photo-1544256718-3bcf237f3974?w=800">
+                        <label class="absolute bottom-2 right-2 bg-white border-2 border-black rounded-full p-2 cursor-pointer shadow-md text-xs">
+                            📷 <input type="file" accept="image/*" class="hidden" onchange="uploadCover(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#FF5F00]">
+                    <div class="card-header">✈ 航班資訊 Flight</div>
+                    <div class="inner-white flex gap-2">
+                        <div class="flex-1">
+                            <input class="edit-text text-[#FF5F00] !text-[10px] auto-save" data-field="f1_l" placeholder="DEPARTURE 去程">
+                            <input class="edit-text !text-[11px] mb-[-2px] auto-save" data-field="f1_d" placeholder="06/07 (五)">
+                            <input class="edit-text text-xl !leading-tight auto-save" data-field="f1_t" placeholder="11:35 - 14:35">
+                            <input class="edit-text text-gray-400 !text-[10px] auto-save" data-field="f1_r" placeholder="TPE → CJU">
+                        </div>
+                        <div class="w-[1px] bg-gray-100 border-l border-dashed"></div>
+                        <div class="flex-1 text-right">
+                            <input class="edit-text text-[#007AFF] !text-[10px] text-right auto-save" data-field="f2_l" placeholder="RETURN 回程">
+                            <input class="edit-text !text-[11px] text-right mb-[-2px] auto-save" data-field="f2_d" placeholder="06/10 (一)">
+                            <input class="edit-text text-xl text-right !leading-tight auto-save" data-field="f2_t" placeholder="15:35 - 17:00">
+                            <input class="edit-text text-gray-400 !text-[10px] text-right auto-save" data-field="f2_r" placeholder="CJU → TPE">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#007AFF]">
+                    <div class="card-header">🏨 住宿 Hotel</div>
+                    <div class="inner-white">
+                        <input data-field="h_name" class="edit-text text-xl text-blue-600 leading-tight auto-save mb-1" placeholder="飯店名稱">
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div class="bg-blue-50 rounded-2xl p-1.5 border-2 border-black text-center">
+                                <div class="sub-label text-blue-400">CHECK-IN</div>
+                                <input data-field="h_in" class="edit-text text-center text-lg auto-save" placeholder="15:00">
+                            </div>
+                            <div class="bg-blue-50 rounded-2xl p-1.5 border-2 border-black text-center">
+                                <div class="sub-label text-blue-400">CHECK-OUT</div>
+                                <input data-field="h_out" class="edit-text text-center text-lg auto-save" placeholder="11:00">
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-2 mb-2">
+                            <button onclick="toggleHotelMaps()" class="map-btn-sm flex-1 text-gray-600 h-9">📍 設定導航網址</button>
+                        </div>
+                        
+                        <div id="hotel-maps-config" class="hidden space-y-2 mb-3 bg-gray-50 p-2 rounded-xl border border-dashed border-gray-300">
+                            <input data-field="h_naver_url" class="edit-text !text-[10px] p-1 bg-white border rounded mb-1 auto-save" placeholder="貼上 Naver Map 網址或地址">
+                            <input data-field="h_google_url" class="edit-text !text-[10px] p-1 bg-white border rounded auto-save" placeholder="貼上 Google Map 網址或地址">
+                        </div>
+
+                        <div class="flex gap-2">
+                            <div onclick="openSmartMap('h_naver_url', 'naver', 'h_name')" class="map-btn-sm flex-1 text-green-600 h-9">Naver</div>
+                            <div onclick="openSmartMap('h_google_url', 'google', 'h_name')" class="map-btn-sm flex-1 text-blue-600 h-9">Google</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="m-card bg-[#4CD964]">
+                    <div class="card-header">📝 備忘 Memo</div>
+                    <div class="inner-white">
+                        <textarea data-field="global_memo" class="edit-text !text-xs text-gray-700 font-black leading-relaxed no-scrollbar w-full auto-save" rows="6" placeholder="輸入備註..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Money -->
+            <section id="sec-money" class="hidden">
+                <div class="m-card bg-[#FFD200] mb-4">
+                    <div class="card-header !text-black">💸 新增支出</div>
+                    <div class="inner-white">
+                        <input id="exp_n" class="edit-text !text-base border-b-2 border-black/10 pb-1 mb-3" placeholder="項目名稱">
+                        <div class="flex gap-2 mb-3">
+                            <div class="flex-[3] bg-gray-50 rounded-xl p-2 border border-black/5">
+                                <p class="sub-label">金額 (韓元)</p>
+                                <input id="exp_a" type="number" inputmode="numeric" class="edit-text !text-lg" placeholder="0">
+                            </div>
+                            <div class="flex-1 bg-gray-50 rounded-xl p-2 border border-black/5">
+                                <p class="sub-label">類型</p>
+                                <select id="exp_t" class="edit-text !text-xs mt-1 bg-transparent cursor-pointer font-black">
+                                    <option value="group">👥 團體</option><option value="personal">👤 個人</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 mb-1 items-center">
+                            <span class="sub-label">分攤人數:</span>
+                            <select id="exp_s" data-field="exp_s" class="bg-white border-2 border-black rounded-lg px-2 py-1 text-xs font-black auto-save-select">
+                                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option>
+                            </select>
+                            <button onclick="addExp()" class="flex-1 bg-black text-white rounded-xl py-2 font-black text-sm active:scale-95 transition-transform">新增</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 總支出固定顯示於黃卡下方 -->
+                <div class="m-card bg-black text-white p-4 mb-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-xs opacity-60">團體人均 (₩)</span>
+                        <span class="text-xl font-black"><span id="money-g-split">0</span></span>
+                    </div>
+                    <div class="flex justify-between items-center opacity-80">
+                        <span class="text-[10px]">個人總額 (₩)</span>
+                        <span class="text-sm"><span id="money-p-only">0</span></span>
+                    </div>
+                </div>
+
+                <!-- 明細列表改為固定高度滾動 -->
+                <div id="exp-list" class="space-y-3 overflow-y-auto no-scrollbar pb-6" style="max-height: 240px;"></div>
+            </section>
+
+            <!-- Section: List -->
+            <section id="sec-list" class="hidden">
+                <div class="m-card bg-[#007AFF]">
+                    <div class="card-header text-sm">✅ 待辦 Checklist</div>
+                    <div class="inner-white">
+                        <div class="flex gap-2 mb-3"><input id="list-input" class="edit-text flex-1 border-b-2 border-black/5" placeholder="新增事項..."><button onclick="addList('checklist')" class="bg-black text-white px-4 py-1 rounded-xl text-xs">＋</button></div>
+                        <div id="todo-container" class="space-y-1 list-scroll-area no-scrollbar"></div>
+                    </div>
+                </div>
+                <div class="m-card bg-orange-500">
+                    <div class="card-header text-sm">🎒 行李 Packing</div>
+                    <div class="inner-white">
+                        <div class="flex gap-2 mb-3"><input id="pack-input" class="edit-text flex-1 border-b-2 border-black/5" placeholder="新增行李..."><button onclick="addList('packing')" class="bg-black text-white px-4 py-1 rounded-xl text-xs">＋</button></div>
+                        <div id="pack-container" class="space-y-1 list-scroll-area no-scrollbar"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Schedule -->
+            <section id="sec-schedule" class="hidden">
+                <div class="flex gap-2 items-center overflow-x-auto no-scrollbar pb-3 mb-2" id="day-tabs-container"></div>
+                <div class="flex justify-between items-center mb-4 px-1">
+                    <input id="schedule-title-display" class="edit-text !text-lg font-black" placeholder="載入行程...">
+                    <button onclick="addScheduleCard()" class="bg-black text-white px-5 py-2 rounded-2xl text-xs shadow-lg active:scale-95 whitespace-nowrap">＋行程</button>
+                </div>
+                <div id="schedule-container" class="space-y-0 pb-20"></div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot, collection, addDoc, deleteDoc, setDoc, query, orderBy, updateDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD5ZZoARiQGf6hpmK21VIwG04EcPI1VNTU",
+            authDomain: "jeju-trip-2026-75a1f.firebaseapp.com",
+            projectId: "jeju-trip-2026-75a1f",
+            storageBucket: "jeju-trip-2026-75a1f.firebasestorage.app",
+            messagingSenderId: "188322530010",
+            appId: "1:188322530010:web:552c05eef7544469d31be3",
+            measurementId: "G-LZH95D8D8M"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = 'jeju-2026-stable';
+
+        let user = null;
+        let selectedDay = 1;
+        let totalDays = 4;
+        let cloudSchedules = [];
+        let cloudExpensesGroup = [];
+        let cloudExpensesPersonal = [];
+        let cloudChecklist = [];
+        let cloudPacking = [];
+
+        onAuthStateChanged(auth, (u) => {
+            if (u) {
+                user = u;
+                document.getElementById('main-content').classList.add('loaded');
+                startSync();
+            } else {
+                signInAnonymously(auth);
+            }
+        });
+
+        function startSync() {
+            if (!user) return;
+            
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), (snap) => {
+                const data = snap.data() || {};
+                document.querySelectorAll('.auto-save, .auto-save-select').forEach(el => {
+                    const field = el.dataset.field;
+                    if (field && data[field] !== undefined && document.activeElement !== el) {
+                        el.value = data[field];
+                    }
+                });
+                if (data.totalDays) totalDays = parseInt(data.totalDays);
+                renderDayTabs();
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), orderBy("time", "asc")), (snap) => {
+                cloudSchedules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderSchedules();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), orderBy("time", "desc")), (snap) => {
+                cloudExpensesGroup = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'users', user.uid, 'expenses'), orderBy("time", "desc")), (snap) => {
+                cloudExpensesPersonal = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUI();
+            });
+
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'checklist'), orderBy("time", "desc")), (snap) => {
+                cloudChecklist = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLists('checklist');
+            });
+            onSnapshot(query(collection(db, 'artifacts', appId, 'public', 'data', 'packing'), orderBy("time", "desc")), (snap) => {
+                cloudPacking = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderLists('packing');
+            });
+        }
+
+        let saveTimers = {};
+        document.querySelectorAll('.auto-save, .auto-save-select').forEach(el => {
+            const eventType = el.tagName === 'SELECT' ? 'change' : 'input';
+            el.addEventListener(eventType, () => {
+                const field = el.dataset.field;
+                const value = el.value;
+                if (!field || !user) return;
+                clearTimeout(saveTimers[field]);
+                saveTimers[field] = setTimeout(async () => {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { [field]: value }, { merge: true });
+                }, 800);
+            });
+        });
+
+        window.renderDayTabs = () => {
+            const container = document.getElementById('day-tabs-container');
+            if (!container) return;
+            let html = '';
+            for (let i = 1; i <= totalDays; i++) {
+                html += `<div onclick="switchDay(${i})" class="day-tab ${selectedDay === i ? 'active' : ''}">Day ${i}</div>`;
+            }
+            html += `<button onclick="addNewDay()" class="w-10 h-10 border-2 border-black rounded-xl bg-white font-black shrink-0 active:scale-90 transition-transform">＋</button>`;
+            container.innerHTML = html;
+            updateScheduleTitle();
+        };
+
+        window.switchDay = (day) => {
+            selectedDay = day;
+            renderDayTabs();
+            renderSchedules();
+        };
+
+        window.addNewDay = async () => {
+            totalDays++;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'global'), { totalDays }, { merge: true });
+        };
+
+        function updateScheduleTitle() {
+            const el = document.getElementById('schedule-title-display');
+            if (el) el.value = `Day ${selectedDay} 計畫`;
+        }
+
+        window.renderSchedules = () => {
+            const container = document.getElementById('schedule-container');
+            if (!container) return;
+            const filtered = cloudSchedules.filter(s => s.day === selectedDay);
+            container.innerHTML = filtered.map((s, idx) => `
+                <div class="m-card bg-[#4CD964] relative">
+                    <button onclick="deleteSchedule('${s.id}')" class="absolute top-2 right-4 text-white/50 text-xl z-10 active:text-red-500">✕</button>
+                    <div class="inner-white p-2">
+                        <div class="flex gap-2">
+                            <label class="spot-img-box cursor-pointer active:scale-95 transition-transform">
+                                <img src="${s.photo || 'https://via.placeholder.com/100?text=IMG'}">
+                                <input type="file" class="hidden" onchange="uploadSpotPhoto(this, '${s.id}')">
+                            </label>
+                            <div class="flex-1">
+                                <input class="edit-text text-lg text-[#4CD964]" value="${s.name || ''}" oninput="updateScheduleAuto('${s.id}', 'name', this.value)">
+                                <input class="edit-text !text-[11px] text-gray-400" value="${s.time_range || ''}" oninput="updateScheduleAuto('${s.id}', 'time_range', this.value)">
+                                <div class="flex gap-1 mt-2">
+                                    <button onclick="openSmartMapInternal('${s.id}', 'naver')" class="map-btn-sm text-green-600">Naver</button>
+                                    <button onclick="openSmartMapInternal('${s.id}', 'google')" class="map-btn-sm text-blue-600">Google</button>
+                                    <button onclick="toggleMemo('${s.id}')" class="map-btn-sm text-gray-600">📝 備註</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="memo-container-${s.id}" class="hidden mt-2 pt-2 border-t border-dashed border-gray-200 space-y-2">
+                             <div class="bg-gray-50 p-2 rounded-xl border border-gray-100">
+                                 <p class="sub-label opacity-50">自訂導航連結 (可選)</p>
+                                 <input id="naver-url-${s.id}" class="edit-text !text-[10px] bg-white border rounded mb-1 px-1" value="${s.naver_url || ''}" placeholder="Naver 連結或地址" oninput="updateScheduleAuto('${s.id}', 'naver_url', this.value)">
+                                 <input id="google-url-${s.id}" class="edit-text !text-[10px] bg-white border rounded px-1" value="${s.google_url || ''}" placeholder="Google 連結或地址" oninput="updateScheduleAuto('${s.id}', 'google_url', this.value)">
+                             </div>
+                             <textarea class="edit-text !text-[10px] text-gray-500 w-full no-scrollbar bg-yellow-50/30 p-1" rows="3" placeholder="輸入此行程詳細備註..." oninput="updateScheduleAuto('${s.id}', 'memo', this.value)">${s.memo || ''}</textarea>
+                        </div>
+                    </div>
+                </div>
+                ${idx < filtered.length - 1 ? `
+                <div class="distance-divider-container">
+                    <input class="distance-input" value="${s.dist || ''}" placeholder="輸入交通時間/距離..." oninput="updateScheduleAuto('${s.id}', 'dist', this.value)">
+                </div>` : ''}
+            `).join('') || `<div class="text-center py-20 text-gray-400 text-xs font-black">規劃專屬於您的濟州行程吧 🍊</div>`;
+        };
+
+        window.toggleMemo = (id) => {
+            const el = document.getElementById(`memo-container-${id}`);
+            if (el) el.classList.toggle('hidden');
+        };
+
+        window.toggleHotelMaps = () => {
+            const el = document.getElementById('hotel-maps-config');
+            if (el) el.classList.toggle('hidden');
+        };
+
+        window.updateScheduleAuto = (id, field, val) => {
+            const key = `${id}_${field}`;
+            clearTimeout(saveTimers[key]);
+            saveTimers[key] = setTimeout(() => {
+                if (user) updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), { [field]: val });
+            }, 800);
+        };
+
+        window.addScheduleCard = async () => {
+            if (!user) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedules'), {
+                day: selectedDay, name: "景點名稱", time_range: "12:00 - 13:00", time: Date.now()
+            });
+        };
+
+        window.deleteSchedule = async (id) => {
+            if (user && confirm("確定移除此行程？")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id));
+        };
+
+        window.addExp = async () => {
+            const n = document.getElementById('exp_n'), a = document.getElementById('exp_a'), t = document.getElementById('exp_t');
+            const amt = parseFloat(a.value);
+            if (!n.value || isNaN(amt) || !user) return;
+            
+            if (t.value === 'group') {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), {
+                    name: n.value, amt: amt, type: 'group', time: Date.now()
+                });
+            } else {
+                await addDoc(collection(db, 'artifacts', appId, 'users', user.uid, 'expenses'), {
+                    name: n.value, amt: amt, type: 'personal', time: Date.now()
+                });
+            }
+            n.value = ''; a.value = '';
+            showToast("已成功記帳");
+        };
+
+        window.renderUI = () => {
+            const split = parseInt(document.getElementById('exp_s')?.value) || 6;
+            let gTotal = 0, pTotal = 0;
+            const container = document.getElementById('exp-list');
+            if (!container) return;
+
+            const allExps = [...cloudExpensesGroup, ...cloudExpensesPersonal].sort((a, b) => b.time - a.time);
+
+            container.innerHTML = allExps.map(x => {
+                if (x.type === 'group') gTotal += x.amt; else pTotal += x.amt;
+                return `
+                <div class="flex justify-between items-center p-3 bg-white border-2 border-black rounded-2xl font-black shadow-sm">
+                    <div class="flex flex-col">
+                        <span class="text-xs">${x.name}</span>
+                        <span class="text-[8px] ${x.type==='group'?'text-blue-500':'text-orange-500'}">${x.type==='group'?'👥 團體分攤':'👤 個人支用'}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="text-right">
+                            <div class="text-sm">₩ ${x.amt.toLocaleString()}</div>
+                        </div>
+                        <button onclick="delExp('${x.id}', '${x.type}')" class="del-btn-minimal">✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const splitAmt = Math.round(gTotal / split);
+            document.getElementById('money-g-split').innerText = splitAmt.toLocaleString();
+            document.getElementById('money-p-only').innerText = pTotal.toLocaleString();
+        };
+
+        window.delExp = async (id, type) => {
+            if (!user) return;
+            if (type === 'group') {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', id));
+            } else {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', user.uid, 'expenses', id));
+            }
+        };
+
+        window.addList = async (type) => {
+            const el = document.getElementById(type === 'checklist' ? 'list-input' : 'pack-input');
+            if (!el.value || !user) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', type), {
+                text: el.value, done: false, time: Date.now()
+            });
+            el.value = '';
+        };
+
+        window.renderLists = (type) => {
+            const container = document.getElementById(type === 'checklist' ? 'todo-container' : 'pack-container');
+            if (!container) return;
+            const data = type === 'checklist' ? cloudChecklist : cloudPacking;
+            container.innerHTML = data.map(i => `
+                <div class="flex items-center gap-1">
+                    <div onclick="toggleList('${type}', '${i.id}', ${i.done})" class="flex-1 flex items-center gap-3 p-3 bg-white border-2 border-black rounded-xl font-black cursor-pointer active:bg-gray-50">
+                        <div class="w-4 h-4 border-2 border-black rounded flex items-center justify-center text-[8px] ${i.done?'bg-black text-white':''}">
+                            ${i.done?'✓':''}
+                        </div>
+                        <span class="text-xs ${i.done?'line-through opacity-40':''}">${i.text}</span>
+                    </div>
+                    <button onclick="delList('${type}', '${i.id}')" class="del-btn-minimal">✕</button>
+                </div>`).join('');
+        };
+
+        window.toggleList = async (type, id, done) => {
+            if (user) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', type, id), { done: !done });
+        };
+
+        window.delList = async (type, id) => {
+            if (user) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', type, id));
+        };
+
+        window.openSmartMap = (fieldId, type, fallbackNameField) => {
+            const val = document.querySelectorAll(`[data-field="${fieldId}"]`)[0]?.value.trim();
+            const fallbackName = document.querySelectorAll(`[data-field="${fallbackNameField}"]`)[0]?.value.trim();
+            
+            if (val && (val.startsWith('http') || val.length > 5)) {
+                 window.open(val.startsWith('http') ? val : (type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(val)}` : `https://www.google.com/maps/search/${encodeURIComponent(val)}`), '_blank');
+            } else if (fallbackName) {
+                 window.open(type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(fallbackName)}` : `https://www.google.com/maps/search/${encodeURIComponent(fallbackName)}`, '_blank');
+            } else {
+                 showToast("請先設定網址或地標名稱");
+            }
+        };
+
+        window.openSmartMapInternal = (id, type) => {
+            const schedule = cloudSchedules.find(s => s.id === id);
+            if (!schedule) return;
+            
+            const targetUrl = type === 'naver' ? schedule.naver_url : schedule.google_url;
+            const targetName = schedule.name;
+
+            if (targetUrl && (targetUrl.startsWith('http') || targetUrl.length > 3)) {
+                window.open(targetUrl.startsWith('http') ? targetUrl : (type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(targetUrl)}` : `https://www.google.com/maps/search/${encodeURIComponent(targetUrl)}`), '_blank');
+            } else if (targetName) {
+                window.open(type === 'naver' ? `https://map.naver.com/v5/search/${encodeURIComponent(targetName)}` : `https://www.google.com/maps/search/${encodeURIComponent(targetName)}`, '_blank');
+            } else {
+                showToast("請先輸入地標名稱或導航網址");
+            }
+        };
+
+        window.switchTab = (t) => {
+            ['home', 'money', 'list', 'schedule'].forEach(s => {
+                const sec = document.getElementById(`sec-${s}`);
+                const tab = document.getElementById(`tab-${s}`);
+                if (sec) sec.classList.toggle('hidden', s !== t);
+                if (tab) tab.classList.toggle('active', s === t);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.showToast = (msg) => {
+            const t = document.getElementById('custom-toast');
+            if (!t) return;
+            t.innerText = msg; t.style.display = 'block';
+            setTimeout(() => t.style.display = 'none', 2000);
+        };
+
+        window.uploadCover = (input) => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('cover-img').src = e.target.result;
+                localStorage.setItem('jeju_cover_v3', e.target.result);
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.uploadSpotPhoto = (input, id) => {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                if (user) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', id), { photo: e.target.result });
+            };
+            reader.readAsDataURL(file);
+        };
+
+        const cachedCover = localStorage.getItem('jeju_cover_v3');
+        if (cachedCover) document.getElementById('cover-img').src = cachedCover;
+    </script>
+</body>
+</html>
